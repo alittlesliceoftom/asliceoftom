@@ -21,6 +21,7 @@ GitHub Pages via `.github/workflows/deploy.yml`. **Pushes to `main`** trigger au
   - `projects/` — Project writeups
   - `writing/poetry/`, `writing/reviews/` — Writing sections
   - `reading.md` — Reading list
+- `tools/letter-cleaner/` — Standalone Vite app, built by the deploy workflow into `/static/letter-cleaner/` (not part of `npx quartz build`). Its image processing must match `reference/reference.py`; run `npm run fixtures` before `npm test`
 - `quartz.config.ts` — Site config (title, analytics, theme, plugins)
 - `quartz.layout.ts` — Page layout (sidebar, header, footer components)
 - `quartz/` — Quartz framework source (avoid editing unless customizing components)
