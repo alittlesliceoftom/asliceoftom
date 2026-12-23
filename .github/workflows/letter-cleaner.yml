@@ -1,0 +1,43 @@
+name: Test letter cleaner
+
+on:
+  pull_request:
+    paths: ["tools/letter-cleaner/**", ".github/workflows/letter-cleaner.yml"]
+  push:
+    branches: [main]
+    paths: ["tools/letter-cleaner/**", ".github/workflows/letter-cleaner.yml"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: tools/letter-cleaner
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [unit, chromium, firefox, webkit, iphone]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tools/letter-cleaner/package-lock.json
+      - uses: astral-sh/setup-uv@v6
+      - run: npm ci
+      - run: npm run fixtures
+      - run: npm run build
+      - name: Unit and golden tests
+        if: matrix.suite == 'unit'
+        run: npm test
+      - name: Browser tests
+        if: matrix.suite != 'unit'
+        run: |
+          npx playwright install --with-deps ${{ matrix.suite == 'iphone' && 'webkit' || matrix.suite }}
+          npx playwright test --project=${{ matrix.suite }} --reporter=list

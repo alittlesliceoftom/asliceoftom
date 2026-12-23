@@ -31,6 +31,13 @@ jobs:
         run: npm ci
       - name: Build Quartz
         run: npx quartz build
+      # After Quartz, because its static copy skips anything gitignored.
+      - name: Build letter cleaner into /static/letter-cleaner
+        run: |
+          npm ci --prefix tools/letter-cleaner
+          npm run build --prefix tools/letter-cleaner
+          mkdir -p public/static/letter-cleaner
+          cp -r tools/letter-cleaner/dist/. public/static/letter-cleaner/
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

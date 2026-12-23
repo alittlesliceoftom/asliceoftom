@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Letter cleaner</title>
+    <meta
+      name="description"
+      content="Turn phone photos of handwritten letters into clean, printable pages. Everything runs in your browser."
+    />
+    <link rel="icon" href="/static/icon.png" vite-ignore />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <header>
+      <a href="/">asliceoftom</a>
+      <h1>Letter cleaner</h1>
+      <p>Turn phone photos of handwritten letters into clean pages you can print.</p>
+    </header>
+
+    <main>
+      <section aria-label="Add photos">
+        <label id="drop">
+          <input id="files" type="file" accept="image/jpeg,image/png,image/webp" multiple />
+          <strong>Choose photos</strong>
+          <span>or drop or paste them here</span>
+        </label>
+        <p class="note">Your letters stay on your device.</p>
+        <ul id="problems" role="alert"></ul>
+      </section>
+
+      <div id="work" hidden>
+        <ol id="pages" aria-label="Pages"></ol>
+
+        <div class="columns">
+          <section aria-labelledby="adjust-title">
+            <h2 id="adjust-title">Adjust</h2>
+            <p>Drag the corners to the edges of the letter.</p>
+            <div id="editor"></div>
+            <div class="row">
+              <button type="button" id="rotate">Rotate 90°</button>
+              <button type="button" id="duplicate">Duplicate page</button>
+            </div>
+            <p class="note">Two pages in one photo? Duplicate it and crop each side.</p>
+          </section>
+
+          <section aria-labelledby="look-title">
+            <h2 id="look-title">Look</h2>
+            <div class="surround">
+              <canvas id="preview" role="img" aria-label="Preview of the cleaned page"></canvas>
+            </div>
+            <div class="row">
+              <button type="button" id="compare" aria-pressed="false">
+                Hold to see the original
+              </button>
+            </div>
+            <fieldset class="looks">
+              <legend>Style</legend>
+              <label
+                ><input type="radio" name="look" value="clean" checked /><span
+                  ><b>Clean print</b> Just the writing and lines, in colour on white. Uses the least
+                  ink.</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="look" value="natural" /><span
+                  ><b>Natural</b> Adds cream paper, so it looks like the real thing.</span
+                ></label
+              >
+              <details>
+                <summary>More options</summary>
+                <label
+                  ><input type="radio" name="look" value="ink" /><span
+                    ><b>Exact ink</b> Like Natural, with the ink exactly as photographed.</span
+                  ></label
+                >
+                <label
+                  ><input type="radio" name="look" value="original" /><span
+                    ><b>Original colour</b> Keeps the colour of the paper.</span
+                  ></label
+                >
+                <label
+                  ><input type="checkbox" id="defringe" /><span
+                    ><b>Remove colour fringing</b> Clears yellow halos around blue ink on this page.
+                    Leave it off if there's any red.</span
+                  ></label
+                >
+              </details>
+            </fieldset>
+          </section>
+        </div>
+
+        <section aria-labelledby="export-title">
+          <h2 id="export-title">Export</h2>
+          <fieldset class="row">
+            <legend>Page size</legend>
+            <label><input type="radio" name="size" value="A5" checked /> A5</label>
+            <label><input type="radio" name="size" value="A4" /> A4</label>
+          </fieldset>
+          <p id="soft" role="status" hidden>This may print slightly soft.</p>
+          <div class="row">
+            <button type="button" id="export-pdf" class="primary">Download PDF</button>
+            <button type="button" id="export-jpeg">Download JPEGs</button>
+          </div>
+        </section>
+      </div>
+
+      <p id="status" role="status"></p>
+      <ul id="saved" aria-label="Downloads"></ul>
+    </main>
+  </body>
+</html>
