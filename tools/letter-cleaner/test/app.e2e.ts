@@ -11,9 +11,14 @@ async function start(page: Page) {
   const problems: string[] = []
   page.on("pageerror", (e) => problems.push(String(e)))
   await page.goto("./", { waitUntil: "networkidle" })
+  // Only the worker can turn a file down, so once it has, everything has loaded.
+  const junk = { name: "junk.txt", mimeType: "text/plain", buffer: Buffer.from("nope") }
+  await page.setInputFiles("#files", junk)
+  await expect(page.getByText(/junk\.txt: couldn't open/)).toBeVisible()
   const requests: string[] = []
   page.context().on("request", (r) => {
-    if (!/^(blob|data):/.test(r.url())) requests.push(r.url())
+    // Firefox fetches the tab icon whenever it likes.
+    if (!/^(blob|data):|\/static\/icon\.png$/.test(r.url())) requests.push(r.url())
   })
   return { problems, requests }
 }
