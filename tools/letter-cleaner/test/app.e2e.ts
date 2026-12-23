@@ -40,6 +40,7 @@ async function pdfPages(download: Download) {
 }
 
 test("adds, edits and exports letters without touching the network", async ({ page }) => {
+  test.setTimeout(90_000) // nine full-size pages, on slow CI machines
   const { problems, requests } = await start(page)
   await add(page, "ruled.jpg", "shadow.jpg")
 
@@ -74,7 +75,9 @@ test("adds, edits and exports letters without touching the network", async ({ pa
   }
 
   await page.getByRole("button", { name: "Download JPEGs" }).click()
-  await expect(page.getByRole("link", { name: /letter-\d\.jpg/ })).toHaveCount(3)
+  await expect(page.getByRole("link", { name: /letter-\d\.jpg/ })).toHaveCount(3, {
+    timeout: 20_000,
+  })
 
   expect(requests).toEqual([])
   expect(problems).toEqual([])
