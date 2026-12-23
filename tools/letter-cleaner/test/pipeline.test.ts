@@ -88,6 +88,37 @@ describe("clean print", () => {
   })
 })
 
+describe("faint pencil on coloured paper", () => {
+  const c = fixture("faint")
+  // 0.34 is roughly the size of the on-screen preview.
+  it.each([1, 0.34])("keeps every line readable, grey, and on white: scale %s", (scale) => {
+    const { page } = process(photo(c), c.quad, {
+      look: "clean",
+      size: "A5",
+      defringe: false,
+      scale,
+    })
+    const { x, y, w, h } = layout(c.quad, "A5", scale)
+    const at = (u: number, v: number) => {
+      const o =
+        ((Math.round((v / 1050) * h) + y) * page.width + Math.round((u / 1050) * w) + x) * 4
+      return [...page.data.subarray(o, o + 3)]
+    }
+    for (let line = 0; line < 12; line++) {
+      // The darkest pixel in each column that crosses the writing.
+      const strokes: number[][] = []
+      for (let u = 150; u < 900; u += 10) {
+        const column = Array.from({ length: 45 }, (_, i) => at(u, 110 + 75 * line - 22 + i))
+        strokes.push(column.reduce((a, b) => (a[1] <= b[1] ? a : b)))
+      }
+      expect(median(strokes.map((p) => p[1]))).toBeLessThan(200)
+      expect(median(strokes.map((p) => Math.max(...p) - Math.min(...p)))).toBeLessThan(12)
+    }
+    const bare = Array.from({ length: 900 }, (_, i) => at(75 + i, 72))
+    expect(bare.filter((p) => p.every((n) => n === 255)).length / bare.length).toBeGreaterThan(0.98)
+  })
+})
+
 describe("original colour", () => {
   it("shows no seam between bare paper and the margin", () => {
     const c = fixture("shadow")

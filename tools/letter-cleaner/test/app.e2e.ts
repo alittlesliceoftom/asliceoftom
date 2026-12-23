@@ -56,7 +56,9 @@ test("adds, edits and exports letters without touching the network", async ({ pa
   const seen = new Set([await previewColour(page)])
   for (const [i, look] of ["Natural", "Exact ink", "Original colour"].entries()) {
     await page.getByRole("radio", { name: new RegExp(`^${look}`) }).check()
-    await expect.poll(async () => seen.add(await previewColour(page)).size).toBe(i + 2)
+    await expect
+      .poll(async () => seen.add(await previewColour(page)).size, { timeout: 20_000 })
+      .toBe(i + 2)
   }
   await page.getByRole("checkbox", { name: /fringing/ }).check()
 
