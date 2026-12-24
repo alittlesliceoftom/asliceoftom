@@ -1,5 +1,6 @@
-import { background, type BackgroundRow } from "./background"
+import { background, type Row } from "./background"
 import { layout, type Quad, type Size } from "./geometry"
+import { darken, lift } from "./lift"
 import { warp, type Image } from "./warp"
 
 export type Look = "clean" | "natural" | "ink" | "original"
@@ -28,24 +29,32 @@ export function process(photo: Image, quad: Quad, options: Options): { page: Ima
   const { look, defringe, size, scale = 1 } = options
   const { W, H, w, h, x: left, y: top } = layout(quad, size, scale)
   const flat = warp(photo, quad, w, h)
-  const rowOf = background(flat)
+  const { rowOf, ratio } = background(flat)
+  if (defringe) {
+    const [r, g, b] = ratio.map((p) => p.data)
+    for (let i = 0; i < b.length; i++) b[i] = Math.max(r[i], g[i], b[i])
+  }
+  const faint = look === "clean" || look === "ink" ? lift(ratio, w, h) : null
 
   const paper =
     look === "clean" ? WHITE : look === "original" ? bestLitPaper(rowOf, w, h, scale) : CREAM
   const page = blankPage(W, H, paper)
   const bg = new Float32Array(w * 3)
+  const boost = new Float32Array(w * 4)
+  const px = new Float32Array(3)
   const edge = Math.max(1, 0.01 * Math.min(w, h))
 
   for (let y = 0; y < h; y++) {
     rowOf(y, bg)
+    faint?.rowOf(y, boost)
     for (let x = 0; x < w; x++) {
       const i = (y * w + x) * 4
       const o = ((y + top) * W + x + left) * 4
       // Paper is about 1 and ink is below it, whatever the light was doing.
-      const r = Math.min(1, flat.data[i] / bg[x * 3])
-      const g = Math.min(1, flat.data[i + 1] / bg[x * 3 + 1])
-      let b = Math.min(1, flat.data[i + 2] / bg[x * 3 + 2])
-      if (defringe) b = Math.max(r, g, b)
+      for (let c = 0; c < 3; c++) px[c] = Math.min(1, flat.data[i + c] / bg[x * 3 + c])
+      if (defringe) px[2] = Math.max(px[0], px[1], px[2])
+      if (faint) darken(px, x, boost, faint.paper)
+      const [r, g, b] = px
       const mean = (r + g + b) / 3
 
       if (look === "clean" || look === "natural") {
@@ -96,7 +105,7 @@ function blankPage(width: number, height: number, paper: RGB): Image {
 }
 
 /** Median paper colour over the best-lit 30% of the page. */
-function bestLitPaper(rowOf: BackgroundRow, w: number, h: number, scale: number): RGB {
+function bestLitPaper(rowOf: Row, w: number, h: number, scale: number): RGB {
   const step = Math.max(1, Math.round(8 * scale))
   const row = new Float32Array(w * 3)
   const samples: RGB[] = []

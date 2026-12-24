@@ -3,26 +3,41 @@ import type { Image } from "./warp"
 const SCALE = 4
 
 /** One colour channel of a small image. */
-interface Plane {
+export interface Plane {
   data: Float32Array
   w: number
   h: number
 }
 
-/** Fills `out` with the RGB background of row y. */
-export type BackgroundRow = (y: number, out: Float32Array) => void
+/** Fills `out` with row y of some full-size planes, interleaved. */
+export type Row = (y: number, out: Float32Array) => void
 
-/** Blank-page estimate: close away the ink, then smooth. Run at quarter size. */
-export function background(img: Image): BackgroundRow {
+/**
+ * Blank-page estimate: close away the ink, then smooth. Run at quarter size.
+ * Also returns the quarter-size page divided by it, for lift().
+ */
+export function background(img: Image): { rowOf: Row; ratio: Plane[] } {
+  const ratio: Plane[] = []
   const planes = [0, 1, 2].map((channel) => {
     const small = shrink(img, channel)
+    const page = small.data.slice()
     const k = Math.max(5, Math.round(Math.min(small.w, small.h) * 0.04)) | 1
     eachLine(small, (line) => slidingMax(line, k))
     eachLine(small, (line) => slidingMin(line, k))
-    for (const size of boxSizes(k / 4)) eachLine(small, (line) => boxBlur(line, size))
+    gaussian(small, k / 4)
+    for (let i = 0; i < page.length; i++) {
+      small.data[i] = Math.max(1, small.data[i])
+      page[i] = Math.min(1, page[i] / small.data[i])
+    }
+    ratio.push({ ...small, data: page })
     return small
   })
-  return enlarge(planes, img.width, img.height)
+  return { rowOf: enlarge(planes, img.width, img.height), ratio }
+}
+
+/** Blur in place. */
+export function gaussian(plane: Plane, sigma: number) {
+  for (const size of boxSizes(sigma)) eachLine(plane, (line) => boxBlur(line, size))
 }
 
 /** Which source pixels fall in each target pixel, and how much of each. */
@@ -120,7 +135,7 @@ function boxBlur(line: Float32Array, size: number) {
 }
 
 /** Bilinear scale back up, one row at a time so no full-size copy is needed. */
-function enlarge(planes: Plane[], width: number, height: number): BackgroundRow {
+export function enlarge(planes: Plane[], width: number, height: number): Row {
   const { w, h } = planes[0]
   const lookup = (i: number, from: number, to: number) => {
     const s = Math.min(from - 1, Math.max(0, ((i + 0.5) * from) / to - 0.5))
@@ -137,7 +152,7 @@ function enlarge(planes: Plane[], width: number, height: number): BackgroundRow 
         const { lo, hi, t } = cols[x]
         const a = data[top + lo] + (data[top + hi] - data[top + lo]) * t
         const b = data[bottom + lo] + (data[bottom + hi] - data[bottom + lo]) * t
-        out[x * 3 + channel] = Math.max(1, a + (b - a) * row.t)
+        out[x * planes.length + channel] = a + (b - a) * row.t
       }
     })
   }

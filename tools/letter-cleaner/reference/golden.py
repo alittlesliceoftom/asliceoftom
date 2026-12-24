@@ -44,6 +44,16 @@ def sheet(w, h, paper, ink, ruled=False, margin=False):
     return img
 
 
+def faint_note():
+    """Grey pencil on a yellow sticky note, fading to almost nothing by the last line."""
+    paper, pencil = np.float32((150, 232, 240)), np.float32((90, 95, 100))
+    img = np.full((1050, 1050, 3), paper, np.uint8)
+    for i, t in enumerate(np.linspace(0.6, 0.12, 12)):
+        ink = tuple(map(float, paper * (1 - t) + pencil * t))
+        handwriting(img, 100, 950, 110 + 75 * i, ink, 4, i)
+    return img
+
+
 def photograph(page, quad, size, light):
     """Place a flat page on a dark desk under uneven light, with sensor noise."""
     w, h = size
@@ -64,6 +74,9 @@ def fixtures():
     quad = [[70, 90], [1130, 60], [1110, 1530], [100, 1500]]
     shadow = lambda x, y: np.where(x + 0.3 * y > 0.75, 0.62, 0.97)
     yield "shadow", photograph(sheet(1050, 1450, (232, 236, 238), black), quad, (1200, 1600), shadow), quad
+
+    quad = [[80, 70], [1110, 90], [1120, 1100], [60, 1120]]
+    yield "faint", photograph(faint_note(), quad, (1200, 1200), gradient), quad
 
     # Strokes 5 px inside a square-on crop, on all four sides.
     page = sheet(1000, 1400, (228, 238, 243), black)
